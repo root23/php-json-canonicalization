@@ -1,41 +1,87 @@
-# php-json-canonicalization
-Serialize data into canonical way, based on RFC-8785.
+# PHP JSON Canonicalization
 
-RFC-8785 - https://tools.ietf.org/html/rfc8785
-
-Inspired by https://github.com/aywan/php-json-canonicalization & https://github.com/cyberphone
+Serialize PHP data as compact, deterministic UTF-8 JSON using the object key ordering defined by the JSON Canonicalization Scheme (JCS). The library also provides a hexadecimal representation of the serialized bytes. See [RFC 8785](https://www.rfc-editor.org/rfc/rfc8785.html) for the specification.
 
 ## Installation
-```code
-composer require root23/php-json-canonicalizator
+
+The examples below use the `2.x` API. Install the development branch with Composer.
+
+```bash
+composer require root23/php-json-canonicalization
 ```
+
+The runtime requires PHP 8.1 or later and the `mbstring` extension. Use UTF-8 for input strings and as the `mbstring` internal encoding.
 
 ## Usage
-```code
-$canonicalizator = JsonCanonicalizatorFactory::getInstance();
-$canonicalizedJsonString = $canonicalizator->canonicalize($input, false);
-$canonicalizedJsonString = $canonicalizator->canonicalize($input, true); // hex
+
+```php
+<?php
+
+declare(strict_types=1);
+
+require __DIR__ . '/vendor/autoload.php';
+
+use Root23\JsonCanonicalizer\JsonCanonicalizer;
+
+$canonicalizer = new JsonCanonicalizer();
+$data = ['b' => 2, 'a' => 1];
+
+echo $canonicalizer->canonicalize($data), PHP_EOL;
+echo $canonicalizer->canonicalizeAsHex($data), PHP_EOL;
 ```
 
-## Example input:
-```code
-{
-  "numbers": [333333333.33333329, 1E30, 4.50, 2e-3, 0.000000000000000000000000001],
-  "string": "\u20ac$\u000F\u000aA'\u0042\u0022\u005c\\\"\/",
-  "literals": [null, true, false]
-}
+```text
+{"a":1,"b":2}
+7b 22 61 22 3a 31 2c 22 62 22 3a 32 7d
 ```
 
-## Output:
-```code
-{"literals":[null,true,false],"numbers":[333333333.3333333,1e+30,4.5,0.002,1e-27],"string":"€$\u000f\nA'B\"\\\\\"/"}
+`canonicalize()` returns JSON. `canonicalizeAsHex()` returns the same UTF-8 bytes as lowercase hexadecimal pairs separated by single spaces.
+
+### Canonicalize a JSON document
+
+Decode the document first. Pass `JSON_THROW_ON_ERROR` to make malformed input raise a `JsonException`. Decode JSON objects as PHP objects to preserve the distinction between `{}` and `[]`.
+
+```php
+$document = '{"z":[],"message":"Привет","a":{}}';
+$data = json_decode($document, associative: false, flags: JSON_THROW_ON_ERROR);
+
+echo $canonicalizer->canonicalize($data);
+// {"a":{},"message":"Привет","z":[]}
 ```
 
-## Hexademical Output:
-```code
-7b 22 6c 69 74 65 72 61 6c 73 22 3a 5b 6e 75 6c 6c 2c 74 72 75 65 2c 66 61 6c 73 65 5d 2c 22 6e
-75 6d 62 65 72 73 22 3a 5b 33 33 33 33 33 33 33 33 33 2e 33 33 33 33 33 33 33 2c 31 65 2b 33 30
-2c 34 2e 35 2c 30 2e 30 30 32 2c 31 65 2d 32 37 5d 2c 22 73 74 72 69 6e 67 22 3a 22 e2 82 ac 24
-5c 75 30 30 30 66 5c 6e 41 27 42 5c 22 5c 5c 5c 5c 5c 22 2f 22 7d
+### Data mapping and errors
 
+- PHP lists, including `[]`, become JSON arrays and keep their element order.
+- Associative arrays and objects become JSON objects. At every nesting level, their keys are compared as UTF-16BE code units. Use `new stdClass()` to produce an empty JSON object.
+- Strings are encoded as JSON string values. Unicode and forward slashes stay unescaped where JSON permits.
+- The built-in encoder throws `Root23\JsonCanonicalizer\Exception\JsonEncodeException` for invalid UTF-8, unsupported values such as resources, and non-finite floats (`NAN`, `INF`, and `-INF`).
+- The default float formatter rounds to a fixed precision. Some values can produce a different representation from ECMAScript's shortest round-trip format required by RFC 8785.
+
+### Custom components
+
+`JsonCanonicalizer` accepts a `JsonEncoderInterface` implementation through the `$jsonEncoder` constructor argument and a `ConverterInterface` implementation through `$converter` for hexadecimal output. To customize float formatting, supply the converter to `JsonEncoder` directly.
+
+```php
+use Root23\JsonCanonicalizer\Encoder\JsonEncoder;
+use Root23\JsonCanonicalizer\JsonCanonicalizer;
+
+// $converter implements Root23\JsonCanonicalizer\Converter\ConverterInterface.
+$canonicalizer = new JsonCanonicalizer(
+    jsonEncoder: new JsonEncoder(converter: $converter),
+    converter: $converter,
+);
 ```
+
+## Contributing
+
+Install the development dependencies and run the test suite and static analysis from the repository root.
+
+```bash
+composer install
+composer test
+composer phpstan
+```
+
+For serialization bugs, include a minimal input and the expected JSON in your issue or pull request.
+
+Inspired by [aywan/php-json-canonicalization](https://github.com/aywan/php-json-canonicalization) and [cyberphone's work](https://github.com/cyberphone).
