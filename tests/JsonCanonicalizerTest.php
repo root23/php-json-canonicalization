@@ -7,7 +7,7 @@ namespace Root23\JsonCanonicalizer\Tests;
 use PHPUnit\Framework\TestCase;
 use Root23\JsonCanonicalizer\JsonCanonicalizer;
 
-class JsonCanonicalizerTest extends TestCase
+final class JsonCanonicalizerTest extends TestCase
 {
     public function testArray(): void
     {
@@ -142,6 +142,6 @@ class JsonCanonicalizerTest extends TestCase
 
         $file = file_get_contents($path);
 
-        return rtrim(str_replace("\n", ' ', $file));
+        return rtrim(str_replace(["\r\n", "\n"], ' ', $file));
     }
 }

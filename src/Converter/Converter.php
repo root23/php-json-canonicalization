@@ -1,15 +1,17 @@
 <?php
 
-namespace Root23\JsonCanonicalizer;
+declare(strict_types=1);
 
-class Converter
+namespace Root23\JsonCanonicalizer\Converter;
+
+final class Converter implements ConverterInterface
 {
-    public static function toHex(string $data): string
+    public function toHexString(string $data): string
     {
         return rtrim(chunk_split(bin2hex($data), 2, ' '));
     }
 
-    public static function toEs6NumberFormat(float $number): string
+    public function toEs6NumberFormat(float $number): string
     {
         if (is_nan($number) || is_infinite($number)) {
             throw new \LogicException("Infinity or NaN can't use in json");
