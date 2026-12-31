@@ -4,87 +4,32 @@ declare(strict_types=1);
 
 namespace Root23\JsonCanonicalizer;
 
+use Root23\JsonCanonicalizer\Converter\Converter;
+use Root23\JsonCanonicalizer\Converter\ConverterInterface;
+use Root23\JsonCanonicalizer\Encoder\JsonEncoder;
+use Root23\JsonCanonicalizer\Encoder\JsonEncoderInterface;
+
 final class JsonCanonicalizer implements JsonCanonicalizerInterface
 {
-    use ArrayHelperTrait;
-
-    public const JSON_FLAGS = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES;
-    public const ENCODING = 'UTF-16BE';
-
-    /**
-     * @throws \JsonException
-     */
-    public function canonicalize($data): string
-    {
-        ob_start();
-        $this->encode($data);
-
-        return ob_get_clean();
+    public function __construct(
+        private readonly JsonEncoderInterface $jsonEncoder = new JsonEncoder(),
+        private readonly ConverterInterface $converter = new Converter(),
+    ) {
     }
 
     /**
-     * @throws \JsonException
+     * @inheritDoc
      */
-    public function canonicalizeAsHex($data): string
+    public function canonicalize(mixed $data): string
     {
-        ob_start();
-        $this->encode($data);
-
-        return Converter::toHex(ob_get_clean());
+        return $this->jsonEncoder->encode($data);
     }
 
     /**
-     * @throws \JsonException
+     * @inheritDoc
      */
-    private function encode($item): void
+    public function canonicalizeAsHex(mixed $data): string
     {
-        if (is_float($item)) {
-            echo Converter::toEs6NumberFormat($item);
-            return;
-        }
-
-        if (is_null($item) || is_scalar($item)) {
-            echo json_encode($item, JSON_THROW_ON_ERROR | self::JSON_FLAGS);
-            return;
-        }
-
-        if (is_array($item) && !self::isArrayAssoc($item)) {
-            echo '[';
-
-            $next = false;
-            foreach ($item as $element) {
-                if ($next) {
-                    echo ',';
-                }
-                $next = true;
-                $this->encode($element);
-            }
-            echo ']';
-
-            return;
-        }
-
-        if (is_object($item)) {
-            $item = (array)$item;
-        }
-
-        uksort($item, static function (string $a, string $b) {
-            $a = mb_convert_encoding($a, self::ENCODING);
-            $b = mb_convert_encoding($b, self::ENCODING);
-
-            return strcmp($a, $b);
-        });
-
-        echo '{';
-        $next = false;
-        foreach ($item as $key => $value) {
-            if ($next) {
-                echo ',';
-            }
-            $next = true;
-            $outKey = json_encode((string)$key, JSON_THROW_ON_ERROR | self::JSON_FLAGS);
-            echo $outKey, ':', $this->encode($value);
-        }
-        echo '}';
+        return $this->converter->toHexString($this->canonicalize($data));
     }
 }

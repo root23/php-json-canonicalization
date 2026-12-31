@@ -3,16 +3,18 @@
 namespace Root23\JsonCanonicalizer\Tests;
 
 use PHPUnit\Framework\TestCase;
-use Root23\JsonCanonicalizer\Converter;
+use Root23\JsonCanonicalizer\Converter\Converter;
 
-class NumberFormatTest extends TestCase
+final class NumberFormatTest extends TestCase
 {
     public function testOk(): void
     {
+        $converter = new Converter();
+
         foreach ($this->getTestData() as [$number, $expected]) {
             $unpacked = unpack('E', hex2bin($number))[1];
 
-            $actual = Converter::toEs6NumberFormat($unpacked);
+            $actual = $converter->toEs6NumberFormat($unpacked);
             self::assertEquals($expected, $actual);
         }
     }

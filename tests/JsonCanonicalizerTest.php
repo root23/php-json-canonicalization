@@ -7,7 +7,7 @@ namespace Root23\JsonCanonicalizer\Tests;
 use PHPUnit\Framework\TestCase;
 use Root23\JsonCanonicalizer\JsonCanonicalizer;
 
-class JsonCanonicalizerTest extends TestCase
+final class JsonCanonicalizerTest extends TestCase
 {
     public function testArray(): void
     {
