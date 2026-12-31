@@ -142,6 +142,6 @@ final class JsonCanonicalizerTest extends TestCase
 
         $file = file_get_contents($path);
 
-        return rtrim(str_replace("\n", ' ', $file));
+        return rtrim(str_replace(["\r\n", "\n"], ' ', $file));
     }
 }
