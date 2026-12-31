@@ -40,4 +40,4 @@ jobs:
           command: composer update --prefer-${{ matrix.stability }} --prefer-dist --no-interaction --no-progress
       # Action
       - name: Execute Tests
-        run: composer test
+        run: composer test && composer phpstan
